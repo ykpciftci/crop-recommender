@@ -5,8 +5,8 @@
 
 ## Data
 
-| What | Source | Status (checked 2026-11-01) |
-|---|---|---|
+| What | Source |
+|---|---|
 | Crop requirements (temperature, rainfall, pH ranges) | FAO EcoCrop, via the `ecocrop.rds` file in [Recocrop](https://github.com/cropmodels/Recocrop) |
 | Climate of the land | [Open-Meteo historical API](https://open-meteo.com/en/docs/historical-weather-api) |
 | Soil of the land | [SoilGrids API](https://rest.isric.org/soilgrids/v2.0/docs) |
