@@ -1,4 +1,0 @@
-rdata
-
-[dev]
-pytest

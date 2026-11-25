@@ -1,7 +1,0 @@
-pyproject.toml
-src/croprec/__init__.py
-src/croprec.egg-info/PKG-INFO
-src/croprec.egg-info/SOURCES.txt
-src/croprec.egg-info/dependency_links.txt
-src/croprec.egg-info/requires.txt
-src/croprec.egg-info/top_level.txt
