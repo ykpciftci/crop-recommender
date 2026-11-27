@@ -6,7 +6,7 @@ build-backend = 'setuptools.build_meta'
 name = 'croprec'
 version = '0.1.0'
 requires-python = '>=3.14'
-dependencies = ['rdata']
+dependencies = ['rdata','pandas']
 
 [project.optional-dependencies]
-dev = ['pytest']
+dev = ['pytest','ipykernel']
