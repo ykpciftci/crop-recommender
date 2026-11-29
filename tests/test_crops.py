@@ -144,7 +144,7 @@ def test_crops_from_df_builds_expected_crop(good_row):
 
 
 @pytest.mark.skipif(not config.ECOCROP_PATH.exists(), reason="Data file does not exist")
-def test_load_crops_creates_list_of_dataclasses():
+def test_load_crops_real_file_count_and_wheat():
     crops = load_crops()
     expected = Crop(
         name="Wheat, common",
