@@ -14,7 +14,7 @@
 
 ## Steps
 
-- [ ] **1. Crop data:** load EcoCrop into typed Python objects, with tests.
+- [x] **1. Crop data:** load EcoCrop into typed Python objects, with tests.
 - [ ] **2. Suitability score:** score one crop against one set of conditions. No external calls.
 - [ ] **3. Climate client:** turn Open-Meteo daily data into the numbers the score needs.
 - [ ] **4. Ranking:** score every crop for a location. Compare results for places you know (Muğla, Konya, Rize).
