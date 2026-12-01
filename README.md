@@ -4,15 +4,15 @@
 
 In this project we aim to create a crop recommendation system: give it a location (latitude and longitude, optionally soil values) and it ranks crops by suitability, explaining the limiting factor for each, e.g. "rainfall too low".
 
-**Status:** work in progress, step 1 of 9 done. See [ROADMAP.md](ROADMAP.md).
+**Status:** work in progress, step 2 of 9 done. See [ROADMAP.md](ROADMAP.md).
 
 ## What works now
 
 - Downloads crop data from FAO EcoCrop.
 - Cleans data and turns it into typed Python objects.
 - Every crop is validated on load (min ≤ optimal ≤ max), so broken data can't get in.
-- 12 tests, run on every push by GitHub Actions.
-
+- Tested with pytest, run on every push by GitHub Actions.
+- Scores how well a crop fits given temperature, rainfall and pH, and names the limiting factors
 ## Data
 
 - Crop requirements (temperature, rainfall, pH ranges) are obtained from FAO EcoCrop via the `ecocrop.rds` file in [Recocrop](https://github.com/cropmodels/Recocrop).
