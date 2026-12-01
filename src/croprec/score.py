@@ -1,4 +1,6 @@
-from croprec.crops import Range
+from dataclasses import asdict, dataclass
+
+from croprec.crops import Crop, Range
 
 
 def score_range(value: float, r: Range) -> float:
@@ -9,3 +11,31 @@ def score_range(value: float, r: Range) -> float:
     if r.min < value < r.opt_low:
         return (value - r.min) / (r.opt_low - r.min)
     return (r.max - value) / (r.max - r.opt_high)
+
+
+@dataclass(frozen=True)
+class Conditions:
+    temperature: float
+    rainfall: float
+    ph: float
+
+
+@dataclass(frozen=True)
+class CropScore:
+    crop: Crop
+    score: float
+    limiting_factors: tuple[str, ...]
+
+
+def score_crop(crop: Crop, conditions: Conditions) -> CropScore:
+    scores = {
+        factor: score_range(value=value, r=getattr(crop, factor))
+        for factor, value in asdict(conditions).items()
+    }
+    score = min(scores.values())
+    limiting_factors = (
+        ()
+        if score == 1.0
+        else tuple(factor for factor, s in scores.items() if s == score)
+    )
+    return CropScore(crop=crop, score=score, limiting_factors=limiting_factors)
