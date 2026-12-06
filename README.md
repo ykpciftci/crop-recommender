@@ -11,8 +11,9 @@ In this project we aim to create a crop recommendation system: give it a locatio
 - Downloads crop data from FAO EcoCrop.
 - Cleans data and turns it into typed Python objects.
 - Every crop is validated on load (min ≤ optimal ≤ max), so broken data can't get in.
+- Scores how well a crop fits given temperature, rainfall and pH, and names the limiting factors.
 - Tested with pytest, run on every push by GitHub Actions.
-- Scores how well a crop fits given temperature, rainfall and pH, and names the limiting factors
+
 ## Data
 
 - Crop requirements (temperature, rainfall, pH ranges) are obtained from FAO EcoCrop via the `ecocrop.rds` file in [Recocrop](https://github.com/cropmodels/Recocrop).
