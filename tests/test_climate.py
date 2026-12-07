@@ -1,0 +1,57 @@
+import pytest
+import json
+from pathlib import Path
+
+from croprec.climate import summarize_climate
+
+FIXTURE_PATH = Path(__file__).parent / "data" / "open_meteo_mugla_2023_2024.json"
+
+
+@pytest.fixture
+def hand_made_data():
+    return {
+        "daily": {
+            "time": [
+                "2023-01-15",
+                "2023-06-20",
+                "2024-03-10",
+                "2024-07-04",
+                "2025-02-01",
+            ],
+            "temperature_2m_mean": [10.0, 15.0, 20.0, 30.0, 40.0],
+            "precipitation_sum": [5.0, 15.0, 10.0, 20.0, 25.0],
+        }
+    }
+
+
+def test_summarize_climate_valid_dict(hand_made_data):
+    climate = summarize_climate(hand_made_data)
+    assert climate.temperature == pytest.approx(23.0)
+    assert climate.rainfall == pytest.approx(25.0)
+
+
+def test_summarize_real_response_is_plausible():
+
+    with open(FIXTURE_PATH, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    climate = summarize_climate(data)
+    assert 5.0 < climate.temperature < 25.0
+    assert 500.0 < climate.rainfall < 1200.0
+
+
+def test_missing_temp_value_raises(hand_made_data):
+    hand_made_data["daily"]["temperature_2m_mean"][2] = None
+    with pytest.raises(ValueError, match="Temperature"):
+        summarize_climate(hand_made_data)
+
+
+def test_missing_rainfall_value_raises(hand_made_data):
+    hand_made_data["daily"]["precipitation_sum"][2] = None
+    with pytest.raises(ValueError, match="Rainfall"):
+        summarize_climate(hand_made_data)
+
+
+def test_strict_value_counts(hand_made_data):
+    hand_made_data["daily"]["temperature_2m_mean"].append(22.0)
+    with pytest.raises(ValueError, match="Value counts"):
+        summarize_climate(hand_made_data)
