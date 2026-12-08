@@ -1,8 +1,9 @@
 import pytest
 import json
+import httpx
 from pathlib import Path
 
-from croprec.climate import summarize_climate
+from croprec.climate import summarize_climate, fetch_climate_data
 
 FIXTURE_PATH = (
     Path(__file__).resolve().parent / "data" / "open_meteo_mugla_2023_2024.json"
@@ -73,3 +74,20 @@ def test_multiple_missing_keys_from_data(hand_made_data):
     message = str(excinfo.value)
     assert "time" in message
     assert "temperature_2m_mean" in message
+
+
+def test_valid_response_fetch_climate(monkeypatch):
+    captured = {}
+
+    def fake_get(url, params=None, **kwargs):
+        captured["params"] = params
+        request = httpx.Request("GET", "https://example.com")
+        return httpx.Response(
+            status_code=200, json={"fake_key": "fake_value"}, request=request
+        )
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    result = fetch_climate_data(latitude=20, longitude=20)
+    assert captured["params"]["latitude"] == 20
+    assert "precipitation_sum" in captured["params"]["daily"]
+    assert result == {"fake_key": "fake_value"}
