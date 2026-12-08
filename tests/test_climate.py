@@ -4,7 +4,9 @@ from pathlib import Path
 
 from croprec.climate import summarize_climate
 
-FIXTURE_PATH = Path(__file__).parent / "data" / "open_meteo_mugla_2023_2024.json"
+FIXTURE_PATH = (
+    Path(__file__).resolve().parent / "data" / "open_meteo_mugla_2023_2024.json"
+)
 
 
 @pytest.fixture
@@ -51,7 +53,23 @@ def test_missing_rainfall_value_raises(hand_made_data):
         summarize_climate(hand_made_data)
 
 
-def test_strict_value_counts(hand_made_data):
+def test_unequal_lengths_raise(hand_made_data):
     hand_made_data["daily"]["temperature_2m_mean"].append(22.0)
     with pytest.raises(ValueError, match="Value counts"):
         summarize_climate(hand_made_data)
+
+
+def test_missing_daily_key_from_data(hand_made_data):
+    hand_made_data.pop("daily")
+    with pytest.raises(ValueError, match="Missing"):
+        summarize_climate(hand_made_data)
+
+
+def test_multiple_missing_keys_from_data(hand_made_data):
+    hand_made_data["daily"].pop("temperature_2m_mean")
+    hand_made_data["daily"].pop("time")
+    with pytest.raises(ValueError) as excinfo:
+        summarize_climate(hand_made_data)
+    message = str(excinfo.value)
+    assert "time" in message
+    assert "temperature_2m_mean" in message

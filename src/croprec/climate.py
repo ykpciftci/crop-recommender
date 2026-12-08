@@ -2,6 +2,18 @@ from dataclasses import dataclass
 from statistics import mean
 from collections import defaultdict
 
+import httpx
+
+from croprec import config
+
+REQUIRED_KEYS = ("time", "temperature_2m_mean", "precipitation_sum")
+
+
+class ClimateAPIError(Exception):
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+
 
 @dataclass(frozen=True)
 class Climate:
@@ -10,13 +22,19 @@ class Climate:
 
 
 def summarize_climate(data: dict) -> Climate:
+    if "daily" not in data:
+        raise ValueError("Missing required key 'daily'.")
+    missing_keys = [key for key in REQUIRED_KEYS if key not in data["daily"]]
+    if missing_keys:
+        raise ValueError(f"Missing required keys: {', '.join(missing_keys)}.")
     dates = data["daily"]["time"]
     temp_values = data["daily"]["temperature_2m_mean"]
     rain_values = data["daily"]["precipitation_sum"]
+
     if any(val is None for val in temp_values):
-        raise ValueError("Temperature data contains missing values")
+        raise ValueError("Temperature data contains missing values.")
     if any(val is None for val in rain_values):
-        raise ValueError("Rainfall data contains missing values")
+        raise ValueError("Rainfall data contains missing values.")
     if not (len(dates) == len(temp_values) == len(rain_values)):
         raise ValueError(
             f"Value counts are not equal: dates={len(dates)}, "
@@ -24,7 +42,39 @@ def summarize_climate(data: dict) -> Climate:
         )
     avg_temp = mean(temp_values)
     yearly_rain_sum: dict[str, float] = defaultdict(float)
-    for date, rain in zip(dates, rain_values, strict=True):
+    for date, rain in zip(dates, rain_values):
         yearly_rain_sum[date[:4]] += rain
     avg_yearly_rain = mean(yearly_rain_sum.values())
     return Climate(temperature=avg_temp, rainfall=avg_yearly_rain)
+
+
+def fetch_climate_data(
+    latitude: float,
+    longitude: float,
+    start_date: str = config.CLIMATE_START_DATE,
+    end_date: str = config.CLIMATE_END_DATE,
+) -> dict:
+    url = config.OPEN_METEO_ARCHIVE_URL
+    params = {
+        "latitude": latitude,
+        "longitude": longitude,
+        "start_date": start_date,
+        "end_date": end_date,
+        "daily": "temperature_2m_mean,precipitation_sum",
+        "timezone": "auto",
+    }
+    try:
+        response = httpx.get(url, timeout=5.0, params=params)
+        response.raise_for_status()
+        return response.json()
+    except httpx.TimeoutException as err:
+        raise ClimateAPIError("Climate service timed out.") from err
+    except httpx.RequestError as err:
+        raise ClimateAPIError("Could not reach climate service.") from err
+    except httpx.HTTPStatusError as err:
+        raise ClimateAPIError(
+            f"Climate service returned error [{err.response.status_code}]: ({err.response.text[:200]}).",
+            status_code=err.response.status_code,
+        ) from err
+    except ValueError as err:
+        raise ClimateAPIError("Climate service returned invalid JSON.") from err
