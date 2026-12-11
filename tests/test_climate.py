@@ -3,7 +3,7 @@ import json
 import httpx
 from pathlib import Path
 
-from croprec.climate import summarize_climate, fetch_climate_data
+from croprec.climate import summarize_climate, fetch_climate_data, ClimateAPIError
 
 FIXTURE_PATH = (
     Path(__file__).resolve().parent / "data" / "open_meteo_mugla_2023_2024.json"
@@ -81,7 +81,7 @@ def test_valid_response_fetch_climate(monkeypatch):
 
     def fake_get(url, params=None, **kwargs):
         captured["params"] = params
-        request = httpx.Request("GET", "https://example.com")
+        request = httpx.Request("GET", url)
         return httpx.Response(
             status_code=200, json={"fake_key": "fake_value"}, request=request
         )
@@ -91,3 +91,46 @@ def test_valid_response_fetch_climate(monkeypatch):
     assert captured["params"]["latitude"] == 20
     assert "precipitation_sum" in captured["params"]["daily"]
     assert result == {"fake_key": "fake_value"}
+
+
+def test_timeout_fetch_climate(monkeypatch):
+    def fake_get(url, params=None, **kwargs):
+        request = httpx.Request("GET", url, params=params)
+        raise httpx.ConnectTimeout("timed out", request=request)
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    with pytest.raises(ClimateAPIError, match="service timed out"):
+        fetch_climate_data(latitude=20, longitude=20)
+
+
+def test_no_connection_fetch_climate(monkeypatch):
+    def fake_get(url, params=None, **kwargs):
+        request = httpx.Request("GET", url, params=params)
+        raise httpx.ConnectError("Could not connect to server.", request=request)
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    with pytest.raises(ClimateAPIError, match="Could not reach"):
+        fetch_climate_data(latitude=20, longitude=20)
+
+
+def test_status_400_bad_request_fetch_climate(monkeypatch):
+    def fake_get(url, params=None, **kwargs):
+        request = httpx.Request("GET", url, params=params)
+        return httpx.Response(
+            status_code=400, text="Error, bad request", request=request
+        )
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    with pytest.raises(ClimateAPIError, match="returned error") as excinfo:
+        fetch_climate_data(latitude=20, longitude=20)
+    assert excinfo.value.status_code == 400
+
+
+def test_invalid_json_response_fetch_climate(monkeypatch):
+    def fake_get(url, params=None, **kwargs):
+        request = httpx.Request("GET", url, params=params)
+        return httpx.Response(status_code=200, content=b"invalid json", request=request)
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    with pytest.raises(ClimateAPIError, match="returned invalid"):
+        fetch_climate_data(latitude=20, longitude=20)
