@@ -1,7 +1,8 @@
+from dataclasses import replace
 import pytest
 
 from croprec.crops import Crop, Range
-from croprec.score import Conditions, score_crop, score_range
+from croprec.score import Conditions, score_crop, score_range, rank_crops
 
 
 @pytest.mark.parametrize(
@@ -97,3 +98,36 @@ def test_all_three_limiting_equal_score(model_crop):
     cs = score_crop(crop=model_crop, conditions=Conditions(5, 50, 3))
     assert cs.score == pytest.approx(0.5)
     assert cs.limiting_factors == ("temperature", "rainfall", "ph")
+
+
+def test_rank_crops_with_different_scores(model_crop):
+    wheat = replace(model_crop, name="wheat", temperature=Range(0, 15, 20, 30))
+    apple = replace(model_crop, name="apple", temperature=Range(0, 20, 25, 30))
+    crops = [apple, model_crop, wheat]
+    ranked_crops = rank_crops(crops=crops, conditions=Conditions(5, 150, 5))
+    assert ranked_crops[0].crop == model_crop
+    assert ranked_crops[1].crop == wheat
+    assert ranked_crops[2].crop == apple
+
+
+def test_rank_crops_ties_sorted_by_name(model_crop):
+    wheat = replace(model_crop, name="wheat")
+    apple = replace(model_crop, name="apple")
+    crops = [model_crop, wheat, apple]
+    ranked_crops = rank_crops(crops=crops, conditions=Conditions(5, 150, 5))
+    assert ranked_crops[0].crop == apple
+    assert ranked_crops[1].crop == model_crop
+    assert ranked_crops[2].crop == wheat
+
+
+def test_rank_crops_keep_zero_scores(model_crop):
+    wheat = replace(model_crop, name="wheat", temperature=Range(0, 15, 20, 30))
+    apple = replace(model_crop, name="apple", temperature=Range(0, 20, 25, 30))
+    crops = [apple, wheat, model_crop]
+    ranked_crops = rank_crops(crops=crops, conditions=Conditions(-5, 150, 5))
+    assert len(ranked_crops) == 3
+    assert all(item.score == 0 for item in ranked_crops)
+
+
+def test_rank_crops_return_empty_list():
+    assert rank_crops([], Conditions(20, 150, 5)) == []

@@ -39,3 +39,9 @@ def score_crop(crop: Crop, conditions: Conditions) -> CropScore:
         else tuple(factor for factor, s in scores.items() if s == score)
     )
     return CropScore(crop=crop, score=score, limiting_factors=limiting_factors)
+
+
+def rank_crops(crops: list[Crop], conditions: Conditions) -> list[CropScore]:
+    scored = [score_crop(crop, conditions) for crop in crops]
+    scored.sort(key=lambda s: (-s.score, s.crop.name))
+    return scored
