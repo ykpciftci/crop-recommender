@@ -4,7 +4,7 @@
 
 In this project we aim to create a crop recommendation system: give it a location (latitude and longitude, optionally soil values) and it ranks crops by suitability, explaining the limiting factor for each, e.g. "rainfall too low".
 
-**Status:** work in progress, step 3 of 9 done. See [ROADMAP.md](ROADMAP.md).
+**Status:** work in progress, step 4 of 9 done. See [ROADMAP.md](ROADMAP.md).
 
 ## What works now
 
@@ -15,6 +15,7 @@ In this project we aim to create a crop recommendation system: give it a locatio
 - Fetches climate data from Open-Meteo's historical archive: given a latitude and longitude, it returns the mean temperature and average yearly rainfall for 2015–2024.
 - Error handling includes network failures, error statuses and malformed data, with clear error messages.
 - Tests never call Open-Meteo: monkeypatch replaces the network call with fake responses.
+- Ranks all crops for a location from the command line, with scores and limiting factors.
 - Tested with pytest, run on every push by GitHub Actions.
 
 ## Data
@@ -23,7 +24,7 @@ In this project we aim to create a crop recommendation system: give it a locatio
 - 14 of 1710 crops are dropped: 13 where min / optimal / max are out of order, and 1 with missing temperature values. 1696 remain. During exploration I also checked that values are physically plausible (e.g. pH within 0–14); no problems were found.
 - Recocrop data is licensed under GPL-3, and the FAO data may have its own terms. That's why the data is downloaded by script and not committed. Check the terms before deploying publicly.
 - Climate data is obtained from [Open-Meteo Historical Archive](https://open-meteo.com/en/docs/historical-weather-api), data is licensed under CC BY 4.0.
-- Known limitation: one yearly mean mixes the seasons, so a crop's growing season isn't considered yet.
+- Known limitation: one yearly mean mixes the seasons, so a crop's growing season isn't considered yet. First results show the yearly mean misjudges seasonal crops like tea in Rize.
 
 ## Setup and Usage
 
@@ -45,3 +46,22 @@ pytest -q
 ```
 - Note that if you have not downloaded data yet tests still run; the integration test is skipped.
 
+- To run recommendations for a specific place:
+```bash
+python scripts/recommend.py --lat 41.0 --lon 40.5 --ph 5.0
+```
+The output of the above command would look like this:
+```text
+1. Coffee excelsa *, score: 1.00
+limiting factors: none
+2. Creeping vigna *, score: 1.00
+limiting factors: none
+3. Green wattle, score: 1.00
+limiting factors: none
+4. Desmodium ovalifolium *, score: 0.99
+limiting factors: temperature
+...
+```
+- Note: tropical crops rank high for Rize; see the known limitation above.
+- You need to input latitude, longitude and pH level, and you can also optionally ask for any number of results by declaring --top number. Top number value is defaulted at 10.
+- For this command to work you will need internet connection as weather data come from Open-Meteo service, you also need the EcoCrop data downloaded as instructed above.
