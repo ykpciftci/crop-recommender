@@ -78,3 +78,11 @@ def fetch_climate_data(
         ) from err
     except ValueError as err:
         raise ClimateAPIError("Climate service returned invalid JSON.") from err
+
+
+def monthly_means(dates: list[str], values: list[float]) -> dict[int, float]:
+    monthly_values = defaultdict(list)
+    for date, val in zip(dates, values):
+        month = int(date[5:7])
+        monthly_values[month].append(val)
+    return {month: mean(vals) for month, vals in monthly_values.items()}

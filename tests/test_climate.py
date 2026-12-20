@@ -3,7 +3,12 @@ import json
 import httpx
 from pathlib import Path
 
-from croprec.climate import summarize_climate, fetch_climate_data, ClimateAPIError
+from croprec.climate import (
+    summarize_climate,
+    fetch_climate_data,
+    monthly_means,
+    ClimateAPIError,
+)
 
 FIXTURE_PATH = (
     Path(__file__).resolve().parent / "data" / "open_meteo_mugla_2023_2024.json"
@@ -134,3 +139,35 @@ def test_invalid_json_response_fetch_climate(monkeypatch):
     monkeypatch.setattr(httpx, "get", fake_get)
     with pytest.raises(ClimateAPIError, match="returned invalid"):
         fetch_climate_data(latitude=20, longitude=20)
+
+
+@pytest.fixture
+def hand_written_dates_and_values():
+    return {
+        "daily": {
+            "time": [
+                "2023-01-01",
+                "2023-01-02",
+                "2024-01-01",
+                "2023-02-01",
+            ],
+            "temperature_2m_mean": [8.0, 10.0, 12.0, 3.0],
+        }
+    }
+
+
+def test_mean_months_for_appeared_values(hand_written_dates_and_values):
+    data = hand_written_dates_and_values
+    returned_dict = monthly_means(
+        dates=data["daily"]["time"], values=data["daily"]["temperature_2m_mean"]
+    )
+    assert returned_dict[1] == pytest.approx(10.0)
+    assert returned_dict[2] == pytest.approx(3.0)
+
+
+def test_mean_months_for_months_not_appeared(hand_written_dates_and_values):
+    data = hand_written_dates_and_values
+    returned_dict = monthly_means(
+        dates=data["daily"]["time"], values=data["daily"]["temperature_2m_mean"]
+    )
+    assert set(returned_dict) == {1, 2}
