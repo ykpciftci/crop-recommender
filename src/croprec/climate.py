@@ -86,3 +86,14 @@ def monthly_means(dates: list[str], values: list[float]) -> dict[int, float]:
         month = int(date[5:7])
         monthly_values[month].append(val)
     return {month: mean(vals) for month, vals in monthly_values.items()}
+
+
+def window_means(monthly: dict[int, float], length: int) -> list[float]:
+    month_list = range(1, 13)
+    window_avgs = []
+    for item in month_list:
+        list_of_months = range(item, item + length)
+        wrapped_months = [(idx - 1) % 12 + 1 for idx in list_of_months]
+        mean_of_values = mean([monthly[month] for month in wrapped_months])
+        window_avgs.append(mean_of_values)
+    return window_avgs

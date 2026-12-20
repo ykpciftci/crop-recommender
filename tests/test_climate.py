@@ -7,6 +7,7 @@ from croprec.climate import (
     summarize_climate,
     fetch_climate_data,
     monthly_means,
+    window_means,
     ClimateAPIError,
 )
 
@@ -171,3 +172,25 @@ def test_mean_months_for_months_not_appeared(hand_written_dates_and_values):
         dates=data["daily"]["time"], values=data["daily"]["temperature_2m_mean"]
     )
     assert set(returned_dict) == {1, 2}
+
+
+@pytest.fixture
+def sample_monthly_data():
+    return {m: float(m) for m in range(1, 13)}
+
+
+def test_window_means_length_1_unchanged(sample_monthly_data):
+    result_list = window_means(monthly=sample_monthly_data, length=1)
+    assert result_list == list(sample_monthly_data.values())
+
+
+def test_window_means_length_3_wrap(sample_monthly_data):
+    result_list = window_means(monthly=sample_monthly_data, length=3)
+    assert result_list[0] == pytest.approx(2.0)
+    assert result_list[10] == pytest.approx(8.0)
+    assert result_list[11] == pytest.approx(5.0)
+
+
+def test_window_means_length_12_yearly_mean(sample_monthly_data):
+    result_list = window_means(monthly=sample_monthly_data, length=12)
+    assert len(result_list) == 12 and all(x == pytest.approx(6.5) for x in result_list)
