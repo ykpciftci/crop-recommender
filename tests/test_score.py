@@ -2,7 +2,7 @@ from dataclasses import replace
 import pytest
 
 from croprec.crops import Crop, Range
-from croprec.score import Conditions, score_crop, score_range, rank_crops
+from croprec.score import Conditions, score_crop, score_range, rank_crops, season_months
 
 
 @pytest.mark.parametrize(
@@ -131,3 +131,18 @@ def test_rank_crops_keep_zero_scores(model_crop):
 
 def test_rank_crops_return_empty_list():
     assert rank_crops([], Conditions(20, 150, 5)) == []
+
+
+def test_season_months_rounding():
+    assert season_months(10) == 1
+    assert season_months(31) == 2
+
+
+def test_season_months_boundary():
+    assert season_months(30) == 1
+    assert season_months(90) == 3
+    assert season_months(240) == 8
+
+
+def test_season_months_over_cap():
+    assert season_months(365) == 12

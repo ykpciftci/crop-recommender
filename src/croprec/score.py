@@ -1,3 +1,4 @@
+import math
 from dataclasses import asdict, dataclass
 
 from croprec.crops import Crop, Range
@@ -25,6 +26,10 @@ class CropScore:
     crop: Crop
     score: float
     limiting_factors: tuple[str, ...]
+
+
+def season_months(days: int) -> int:
+    return min(12, math.ceil(days / 30))
 
 
 def score_crop(crop: Crop, conditions: Conditions) -> CropScore:
