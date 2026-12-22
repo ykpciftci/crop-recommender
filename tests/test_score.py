@@ -2,7 +2,14 @@ from dataclasses import replace
 import pytest
 
 from croprec.crops import Crop, Range
-from croprec.score import Conditions, score_crop, score_range, rank_crops, season_months
+from croprec.score import (
+    Conditions,
+    score_crop,
+    score_range,
+    rank_crops,
+    season_months,
+    best_window_temperature,
+)
 
 
 @pytest.mark.parametrize(
@@ -146,3 +153,59 @@ def test_season_months_boundary():
 
 def test_season_months_over_cap():
     assert season_months(365) == 12
+
+
+@pytest.fixture
+def hand_written_monthly():
+    return {
+        1: -5.0,
+        2: 0.0,
+        3: 5.0,
+        4: 10.0,
+        5: 15.0,
+        6: 20.0,
+        7: 25.0,
+        8: 25.0,
+        9: 15.0,
+        10: 10.0,
+        11: 0.0,
+        12: -5.0,
+    }
+
+
+def test_best_window_summer_loving_crop(model_crop, hand_written_monthly):
+    summer_crop = replace(
+        model_crop,
+        name="summer_crop",
+        season_min_days=90,
+        season_max_days=120,
+        temperature=Range(15, 20, 21, 30),
+    )
+    best_temp = best_window_temperature(crop=summer_crop, monthly=hand_written_monthly)
+    assert best_temp == pytest.approx(20.0)
+
+
+def test_best_window_cold_loving_crop(model_crop, hand_written_monthly):
+    cold_crop = replace(
+        model_crop,
+        name="cold_crop",
+        season_min_days=90,
+        season_max_days=120,
+        temperature=Range(2, 5, 7, 15),
+    )
+    best_temp = best_window_temperature(crop=cold_crop, monthly=hand_written_monthly)
+    assert best_temp == pytest.approx(5.0)
+
+
+def test_best_window_all_year_crop(model_crop, hand_written_monthly):
+    all_year_crop = replace(
+        model_crop,
+        name="all_year_crop",
+        season_min_days=365,
+        season_max_days=365,
+        temperature=Range(4, 9, 15, 26),
+    )
+    best_temp = best_window_temperature(
+        crop=all_year_crop, monthly=hand_written_monthly
+    )
+    assert best_temp == pytest.approx(115 / 12)
