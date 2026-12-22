@@ -47,6 +47,11 @@ def summarize_climate(data: dict) -> Climate:
         yearly_rain_sum[date[:4]] += rain
     avg_yearly_rain = mean(yearly_rain_sum.values())
     monthly_temp_data = monthly_means(dates=dates, values=temp_values)
+    expected_months = set(range(1, 13))
+    missing_months = sorted(expected_months - monthly_temp_data.keys())
+    if missing_months:
+        missing_str = ", ".join(str(m) for m in missing_months)
+        raise ValueError(f"Missing required month(s): {missing_str}")
     return Climate(
         temperature=avg_temp,
         rainfall=avg_yearly_rain,

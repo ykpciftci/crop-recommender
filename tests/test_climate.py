@@ -1,3 +1,4 @@
+import re
 import pytest
 import json
 import httpx
@@ -21,24 +22,57 @@ def hand_made_data():
     return {
         "daily": {
             "time": [
-                "2023-01-15",
-                "2023-06-20",
-                "2024-03-10",
-                "2024-07-04",
-                "2025-02-01",
+                "2025-01-15",
+                "2024-02-15",
+                "2025-03-15",
+                "2024-04-15",
+                "2025-05-15",
+                "2024-06-15",
+                "2025-07-15",
+                "2024-08-15",
+                "2025-09-15",
+                "2024-10-15",
+                "2025-11-15",
+                "2024-12-15",
             ],
-            "temperature_2m_mean": [10.0, 15.0, 20.0, 30.0, 40.0],
-            "precipitation_sum": [5.0, 15.0, 10.0, 20.0, 25.0],
+            "temperature_2m_mean": [
+                1.0,
+                2.0,
+                3.0,
+                4.0,
+                5.0,
+                6.0,
+                7.0,
+                8.0,
+                9.0,
+                10.0,
+                11.0,
+                12.0,
+            ],
+            "precipitation_sum": [
+                10.0,
+                12.0,
+                8.0,
+                15.0,
+                20.0,
+                5.0,
+                2.0,
+                3.0,
+                9.0,
+                14.0,
+                18.0,
+                16.0,
+            ],
         }
     }
 
 
 def test_summarize_climate_valid_dict(hand_made_data):
     climate = summarize_climate(hand_made_data)
-    assert climate.temperature == pytest.approx(23.0)
-    assert climate.rainfall == pytest.approx(25.0)
+    assert climate.temperature == pytest.approx(6.5)
+    assert climate.rainfall == pytest.approx(66.0)
     assert climate.monthly_temperature == pytest.approx(
-        {1: 10.0, 2: 40.0, 3: 20.0, 6: 15.0, 7: 30.0}
+        {m: float(m) for m in range(1, 13)}
     )
 
 
@@ -56,6 +90,12 @@ def test_summarize_real_response_is_plausible():
 def test_missing_temp_value_raises(hand_made_data):
     hand_made_data["daily"]["temperature_2m_mean"][2] = None
     with pytest.raises(ValueError, match="Temperature"):
+        summarize_climate(hand_made_data)
+
+
+def test_missing_month_value_raises(hand_made_data):
+    hand_made_data["daily"]["time"][2] = "2025-05-05"
+    with pytest.raises(ValueError, match=re.escape("month(s): 3")):
         summarize_climate(hand_made_data)
 
 
