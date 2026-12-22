@@ -19,6 +19,7 @@ class ClimateAPIError(Exception):
 class Climate:
     temperature: float
     rainfall: float
+    monthly_temperature: dict[int, float]
 
 
 def summarize_climate(data: dict) -> Climate:
@@ -45,7 +46,12 @@ def summarize_climate(data: dict) -> Climate:
     for date, rain in zip(dates, rain_values):
         yearly_rain_sum[date[:4]] += rain
     avg_yearly_rain = mean(yearly_rain_sum.values())
-    return Climate(temperature=avg_temp, rainfall=avg_yearly_rain)
+    monthly_temp_data = monthly_means(dates=dates, values=temp_values)
+    return Climate(
+        temperature=avg_temp,
+        rainfall=avg_yearly_rain,
+        monthly_temperature=monthly_temp_data,
+    )
 
 
 def fetch_climate_data(

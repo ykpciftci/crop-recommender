@@ -37,6 +37,9 @@ def test_summarize_climate_valid_dict(hand_made_data):
     climate = summarize_climate(hand_made_data)
     assert climate.temperature == pytest.approx(23.0)
     assert climate.rainfall == pytest.approx(25.0)
+    assert climate.monthly_temperature == pytest.approx(
+        {1: 10.0, 2: 40.0, 3: 20.0, 6: 15.0, 7: 30.0}
+    )
 
 
 def test_summarize_real_response_is_plausible():
@@ -46,6 +49,8 @@ def test_summarize_real_response_is_plausible():
     climate = summarize_climate(data)
     assert 5.0 < climate.temperature < 25.0
     assert 500.0 < climate.rainfall < 1200.0
+    assert set(climate.monthly_temperature.keys()) == set(range(1, 13))
+    assert climate.monthly_temperature[6] > climate.monthly_temperature[1]
 
 
 def test_missing_temp_value_raises(hand_made_data):
