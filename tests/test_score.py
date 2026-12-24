@@ -10,6 +10,7 @@ from croprec.score import (
     season_months,
     best_window_temperature,
 )
+from croprec.climate import Climate
 
 
 @pytest.mark.parametrize(
@@ -107,11 +108,20 @@ def test_all_three_limiting_equal_score(model_crop):
     assert cs.limiting_factors == ("temperature", "rainfall", "ph")
 
 
+def create_climate_with_same_temp(temperature, rainfall):
+    return Climate(
+        temperature=temperature,
+        rainfall=rainfall,
+        monthly_temperature={k: temperature for k in range(1, 13)},
+    )
+
+
 def test_rank_crops_with_different_scores(model_crop):
     wheat = replace(model_crop, name="wheat", temperature=Range(0, 15, 20, 30))
     apple = replace(model_crop, name="apple", temperature=Range(0, 20, 25, 30))
     crops = [apple, model_crop, wheat]
-    ranked_crops = rank_crops(crops=crops, conditions=Conditions(5, 150, 5))
+    climate = create_climate_with_same_temp(temperature=5, rainfall=150)
+    ranked_crops = rank_crops(crops=crops, climate=climate, ph=5.0)
     assert ranked_crops[0].crop == model_crop
     assert ranked_crops[1].crop == wheat
     assert ranked_crops[2].crop == apple
@@ -121,7 +131,8 @@ def test_rank_crops_ties_sorted_by_name(model_crop):
     wheat = replace(model_crop, name="wheat")
     apple = replace(model_crop, name="apple")
     crops = [model_crop, wheat, apple]
-    ranked_crops = rank_crops(crops=crops, conditions=Conditions(5, 150, 5))
+    climate = create_climate_with_same_temp(temperature=5, rainfall=150)
+    ranked_crops = rank_crops(crops=crops, climate=climate, ph=5.0)
     assert ranked_crops[0].crop == apple
     assert ranked_crops[1].crop == model_crop
     assert ranked_crops[2].crop == wheat
@@ -131,13 +142,15 @@ def test_rank_crops_keep_zero_scores(model_crop):
     wheat = replace(model_crop, name="wheat", temperature=Range(0, 15, 20, 30))
     apple = replace(model_crop, name="apple", temperature=Range(0, 20, 25, 30))
     crops = [apple, wheat, model_crop]
-    ranked_crops = rank_crops(crops=crops, conditions=Conditions(-5, 150, 5))
+    climate = create_climate_with_same_temp(temperature=31, rainfall=150)
+    ranked_crops = rank_crops(crops=crops, climate=climate, ph=5.0)
     assert len(ranked_crops) == 3
     assert all(item.score == 0 for item in ranked_crops)
 
 
 def test_rank_crops_return_empty_list():
-    assert rank_crops([], Conditions(20, 150, 5)) == []
+    climate = create_climate_with_same_temp(temperature=20, rainfall=150)
+    assert rank_crops([], climate=climate, ph=5.0) == []
 
 
 def test_season_months_rounding():
@@ -209,3 +222,21 @@ def test_best_window_all_year_crop(model_crop, hand_written_monthly):
         crop=all_year_crop, monthly=hand_written_monthly
     )
     assert best_temp == pytest.approx(115 / 12)
+
+
+def test_rank_crops_uses_best_season(model_crop, hand_written_monthly):
+    min_temp_above_avg_crop = replace(
+        model_crop,
+        name="min_temp_above_avg",
+        season_min_days=90,
+        season_max_days=120,
+        temperature=Range(10, 15, 20, 25),
+    )
+    climate = Climate(
+        temperature=115 / 12, rainfall=150, monthly_temperature=hand_written_monthly
+    )
+    ranked = rank_crops(crops=[min_temp_above_avg_crop], climate=climate, ph=5.0)
+    assert score_crop(
+        min_temp_above_avg_crop, conditions=Conditions(115 / 12, 150, 5)
+    ).score == pytest.approx(0)
+    assert ranked[0].score == pytest.approx(1.0)

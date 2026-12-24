@@ -3,7 +3,7 @@ import sys
 from croprec import config
 from croprec.climate import fetch_climate_data, summarize_climate, ClimateAPIError
 from croprec.crops import load_crops
-from croprec.score import rank_crops, Conditions
+from croprec.score import rank_crops
 
 
 def main():
@@ -37,10 +37,7 @@ def main():
         print(f"Error: {err}", file=sys.stderr)
         sys.exit(1)
 
-    conditions = Conditions(
-        temperature=climate.temperature, rainfall=climate.rainfall, ph=args.ph
-    )
-    listed_crops = rank_crops(crops=crops, conditions=conditions)
+    listed_crops = rank_crops(crops=crops, climate=climate, ph=args.ph)
     for rank, item in enumerate(listed_crops[: args.top], start=1):
         print(f"{rank}. {item.crop.name}, score: {item.score:.2f}")
         print(f"limiting factors: {", ".join(item.limiting_factors) or "none"}")

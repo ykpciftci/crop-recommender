@@ -2,7 +2,7 @@ import math
 from dataclasses import asdict, dataclass
 
 from croprec.crops import Crop, Range
-from croprec.climate import window_means
+from croprec.climate import Climate, window_means
 
 
 def score_range(value: float, r: Range) -> float:
@@ -47,12 +47,6 @@ def score_crop(crop: Crop, conditions: Conditions) -> CropScore:
     return CropScore(crop=crop, score=score, limiting_factors=limiting_factors)
 
 
-def rank_crops(crops: list[Crop], conditions: Conditions) -> list[CropScore]:
-    scored = [score_crop(crop, conditions) for crop in crops]
-    scored.sort(key=lambda s: (-s.score, s.crop.name))
-    return scored
-
-
 def best_window_temperature(crop: Crop, monthly: dict[int, float]) -> float:
     window_length = season_months(crop.season_min_days)
     candidate_temperatures = window_means(monthly=monthly, length=window_length)
@@ -60,3 +54,18 @@ def best_window_temperature(crop: Crop, monthly: dict[int, float]) -> float:
         candidate_temperatures,
         key=lambda temp: score_range(value=temp, r=crop.temperature),
     )
+
+
+def rank_crops(crops: list[Crop], climate: Climate, ph: float) -> list[CropScore]:
+    scored = []
+    for crop in crops:
+        conditions = Conditions(
+            temperature=best_window_temperature(
+                crop=crop, monthly=climate.monthly_temperature
+            ),
+            rainfall=climate.rainfall,
+            ph=ph,
+        )
+        scored.append(score_crop(crop, conditions=conditions))
+    scored.sort(key=lambda s: (-s.score, s.crop.name))
+    return scored
