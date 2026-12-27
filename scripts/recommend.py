@@ -41,6 +41,8 @@ def main():
     for rank, item in enumerate(listed_crops[: args.top], start=1):
         print(f"{rank}. {item.crop.name}, score: {item.score:.2f}")
         print(f"limiting factors: {", ".join(item.limiting_factors) or "none"}")
+        if item.extra_water != 0:
+            print(f"Water needed for irrigation: {item.extra_water:.0f} mm")
 
 
 if __name__ == "__main__":
