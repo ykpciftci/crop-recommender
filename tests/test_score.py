@@ -155,6 +155,17 @@ def test_rank_crops_ties_sorted_by_name(model_crop):
     assert ranked_crops[2].crop == wheat
 
 
+def test_rank_crops_sorted_by_extra_water(model_crop):
+    crop_1 = replace(model_crop, name="crop_1", rainfall=Range(0, 180, 200, 300))
+    crop_2 = replace(model_crop, name="crop_2", rainfall=Range(0, 170, 200, 300))
+    crops = [model_crop, crop_1, crop_2]
+    climate = create_climate_with_same_temp(temperature=15, rainfall=150)
+    ranked_crops = rank_crops(crops=crops, climate=climate, ph=5.0)
+    assert ranked_crops[0].crop == model_crop
+    assert ranked_crops[1].crop == crop_2
+    assert ranked_crops[2].crop == crop_1
+
+
 def test_rank_crops_keep_zero_scores(model_crop):
     wheat = replace(model_crop, name="wheat", temperature=Range(0, 15, 20, 30))
     apple = replace(model_crop, name="apple", temperature=Range(0, 20, 25, 30))

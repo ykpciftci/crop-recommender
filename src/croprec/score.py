@@ -79,5 +79,5 @@ def rank_crops(crops: list[Crop], climate: Climate, ph: float) -> list[CropScore
             ph=ph,
         )
         scored.append(score_crop(crop, conditions=conditions))
-    scored.sort(key=lambda s: (-s.score, s.crop.name))
+    scored.sort(key=lambda s: (-s.score, s.extra_water, s.crop.name))
     return scored
