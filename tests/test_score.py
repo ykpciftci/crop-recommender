@@ -73,7 +73,7 @@ def test_only_temp_limiting(model_crop):
 
 
 def test_only_rainfall_limiting(model_crop):
-    cs = score_crop(crop=model_crop, conditions=Conditions(15, 50, 5))
+    cs = score_crop(crop=model_crop, conditions=Conditions(15, 250, 5))
     assert cs.score == pytest.approx(0.5)
     assert cs.limiting_factors == ("rainfall",)
 
@@ -85,15 +85,32 @@ def test_only_ph_limiting(model_crop):
 
 
 def test_two_limiting_equal_score(model_crop):
-    cs = score_crop(crop=model_crop, conditions=Conditions(5, 50, 5))
+    cs = score_crop(crop=model_crop, conditions=Conditions(5, 250, 5))
     assert cs.score == pytest.approx(0.5)
     assert cs.limiting_factors == ("temperature", "rainfall")
 
 
 def test_two_limiting_unequal_score(model_crop):
-    cs = score_crop(crop=model_crop, conditions=Conditions(5, 80, 5))
+    cs = score_crop(crop=model_crop, conditions=Conditions(5, 230, 5))
     assert cs.score == pytest.approx(0.5)
     assert cs.limiting_factors == ("temperature",)
+
+
+def test_rainfall_lower_than_opt_min(model_crop):
+    cs = score_crop(crop=model_crop, conditions=Conditions(15, 50, 5))
+    assert cs.extra_water == pytest.approx(50.0)
+    assert cs.score == 1.0
+    assert cs.limiting_factors == ()
+
+
+def test_rainfall_equals_opt_min(model_crop):
+    cs = score_crop(model_crop, conditions=Conditions(15, 100, 5))
+    assert cs.extra_water == pytest.approx(0.0)
+
+
+def test_rainfall_higher_than_opt_min(model_crop):
+    cs = score_crop(model_crop, conditions=Conditions(15, 170, 5))
+    assert cs.extra_water == pytest.approx(0.0)
 
 
 def test_impossible_crop(model_crop):
@@ -103,7 +120,7 @@ def test_impossible_crop(model_crop):
 
 
 def test_all_three_limiting_equal_score(model_crop):
-    cs = score_crop(crop=model_crop, conditions=Conditions(5, 50, 3))
+    cs = score_crop(crop=model_crop, conditions=Conditions(5, 250, 3))
     assert cs.score == pytest.approx(0.5)
     assert cs.limiting_factors == ("temperature", "rainfall", "ph")
 

@@ -1,5 +1,5 @@
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from croprec.crops import Crop, Range
 from croprec.climate import Climate, window_means
@@ -27,6 +27,7 @@ class CropScore:
     crop: Crop
     score: float
     limiting_factors: tuple[str, ...]
+    extra_water: float
 
 
 def season_months(days: int) -> int:
@@ -34,9 +35,14 @@ def season_months(days: int) -> int:
 
 
 def score_crop(crop: Crop, conditions: Conditions) -> CropScore:
+    extra_water = max(0, crop.rainfall.opt_low - conditions.rainfall)
+
+    fixed_conditions = replace(
+        conditions, rainfall=max(crop.rainfall.opt_low, conditions.rainfall)
+    )
     scores = {
         factor: score_range(value=value, r=getattr(crop, factor))
-        for factor, value in asdict(conditions).items()
+        for factor, value in asdict(fixed_conditions).items()
     }
     score = min(scores.values())
     limiting_factors = (
@@ -44,7 +50,13 @@ def score_crop(crop: Crop, conditions: Conditions) -> CropScore:
         if score == 1.0
         else tuple(factor for factor, s in scores.items() if s == score)
     )
-    return CropScore(crop=crop, score=score, limiting_factors=limiting_factors)
+
+    return CropScore(
+        crop=crop,
+        score=score,
+        limiting_factors=limiting_factors,
+        extra_water=extra_water,
+    )
 
 
 def best_window_temperature(crop: Crop, monthly: dict[int, float]) -> float:
