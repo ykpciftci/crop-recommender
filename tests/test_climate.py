@@ -17,56 +17,6 @@ FIXTURE_PATH = (
 )
 
 
-@pytest.fixture
-def hand_made_data():
-    return {
-        "daily": {
-            "time": [
-                "2025-01-15",
-                "2024-02-15",
-                "2025-03-15",
-                "2024-04-15",
-                "2025-05-15",
-                "2024-06-15",
-                "2025-07-15",
-                "2024-08-15",
-                "2025-09-15",
-                "2024-10-15",
-                "2025-11-15",
-                "2024-12-15",
-            ],
-            "temperature_2m_mean": [
-                1.0,
-                2.0,
-                3.0,
-                4.0,
-                5.0,
-                6.0,
-                7.0,
-                8.0,
-                9.0,
-                10.0,
-                11.0,
-                12.0,
-            ],
-            "precipitation_sum": [
-                10.0,
-                12.0,
-                8.0,
-                15.0,
-                20.0,
-                5.0,
-                2.0,
-                3.0,
-                9.0,
-                14.0,
-                18.0,
-                16.0,
-            ],
-        }
-    }
-
-
 def test_summarize_climate_valid_dict(hand_made_data):
     climate = summarize_climate(hand_made_data)
     assert climate.temperature == pytest.approx(6.5)

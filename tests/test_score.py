@@ -46,19 +46,6 @@ def test_score_equal_value_edges(val, test_range, expected):
     assert score_range(val, test_range) == expected
 
 
-@pytest.fixture
-def model_crop():
-    return Crop(
-        name="flower",
-        scientific_name="scientific flower",
-        season_min_days=20,
-        season_max_days=30,
-        temperature=Range(0, 10, 20, 30),
-        rainfall=Range(0, 100, 200, 300),
-        ph=Range(2, 4, 6, 8),
-    )
-
-
 def test_optimal_conditions(model_crop):
     cs = score_crop(crop=model_crop, conditions=Conditions(15, 150, 5))
     assert cs.crop == model_crop
