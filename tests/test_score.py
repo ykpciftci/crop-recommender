@@ -1,7 +1,7 @@
 from dataclasses import replace
 import pytest
 
-from croprec.crops import Crop, Range
+from croprec.crops import Range
 from croprec.score import (
     Conditions,
     score_crop,
