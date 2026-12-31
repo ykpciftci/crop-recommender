@@ -1,6 +1,8 @@
 import httpx
-
+from dataclasses import replace
+import pytest
 import croprec.api
+from croprec.crops import Range
 
 
 def test_invalid_input_with_bad_latitude(client):
@@ -28,3 +30,44 @@ def test_climate_service_failure(monkeypatch, model_crop, client):
     error_detail = response.json()["detail"]
     assert response.status_code == 502
     assert "[408]" in error_detail
+
+
+def test_valid_api_response(monkeypatch, model_crop, hand_made_data, client):
+    valid_json = {"latitude": 34.9, "longitude": 32.5, "ph": 5.0, "top": 2}
+    captured = {}
+    crop_1 = replace(
+        model_crop,
+        name="crop_1",
+        scientific_name="scientific_crop_1",
+        temperature=Range(10, 20, 30, 40),
+    )
+    crop_2 = replace(
+        model_crop,
+        name="crop_2",
+        scientific_name="scientific_crop_2",
+        temperature=Range(20, 30, 40, 50),
+    )
+    crops = [crop_1, crop_2, model_crop]
+
+    def fake_load_crops(path):
+        return crops
+
+    def fake_get(url, params=None, **kwargs):
+        captured["params"] = params
+        request = httpx.Request("GET", url, params=params)
+        return httpx.Response(status_code=200, json=hand_made_data, request=request)
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    monkeypatch.setattr(croprec.api, "load_crops", fake_load_crops)
+    response = client.post("/recommendations", json=valid_json)
+    result_list = response.json()
+    assert response.status_code == 200
+    assert len(result_list) == 2
+    assert result_list[1]["name"] == "crop_1"
+    assert result_list[1]["scientific_name"] == "scientific_crop_1"
+    assert result_list[1]["extra_water_mm"] == pytest.approx(34.0)
+    assert result_list[0]["name"] == "flower"
+    assert result_list[1]["score"] == pytest.approx(0.2)
+    assert result_list[0]["rank"] == 1
+    assert captured["params"]["latitude"] == 34.9
+    assert captured["params"]["longitude"] == 32.5
