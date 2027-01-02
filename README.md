@@ -4,7 +4,7 @@
 
 In this project we aim to create a crop recommendation system: give it a location (latitude and longitude, optionally soil values) and it ranks crops by suitability, explaining the limiting factor for each, e.g. "rainfall too high".
 
-**Status:** work in progress, step 4 of 9 done. See [ROADMAP.md](ROADMAP.md).
+**Status:** work in progress, step 6 of 9 done. See [ROADMAP.md](ROADMAP.md). Soil pH comes from the user for now.
 
 ## What works now
 
@@ -15,8 +15,9 @@ In this project we aim to create a crop recommendation system: give it a locatio
 - Fetches climate data from Open-Meteo's historical archive: given a latitude and longitude, it returns the mean temperature for each month and average yearly rainfall for 2015–2024.
 - Error handling includes network failures, error statuses and malformed data, with clear error messages.
 - Tests never call Open-Meteo: monkeypatch replaces the network call with fake responses.
-- Ranks all crops for a location from the command line,each in its best growing season, with scores and limiting factors.
+- Ranks all crops for a location from the command line, each in its best growing season, with scores and limiting factors.
 - If rain is too low, the program assumes irrigation and shows how many mm are needed.
+- API is working at POST /recommendations with error handling and cache.
 - Tested with pytest, run on every push by GitHub Actions.
 
 ## Data
@@ -68,3 +69,29 @@ limiting factors: none
 - Note: tropical crops rank high for Rize; see the known limitations above.
 - You need to input latitude, longitude and pH level, and you can also optionally ask for any number of results by declaring --top number. Top number value is defaulted at 10.
 - For this command to work you will need internet connection as weather data come from Open-Meteo service, you also need the EcoCrop data downloaded as instructed above.
+
+- To start API server:
+```bash
+uvicorn croprec.api:app --reload
+```
+- Try APi server in your browser at http://127.0.0.1:8000/docs
+    - POST /recommendations
+- Schema for sample JSON request body can be found at API endpoints docs page. Use "Try it out" button.
+- Example request body:
+```json
+{"latitude": 37.9, "longitude": 32.5, "ph": 8.0, "top": 1}
+```
+- Response:
+```json
+[
+  {
+    "name": "Acacia synchronicia *",
+    "scientific_name": "Acacia synchronicia Maslin",
+    "score": 1.0,
+    "rank": 1,
+    "limiting_factors": [],
+    "extra_water_mm": 0.0
+  }
+]
+```
+

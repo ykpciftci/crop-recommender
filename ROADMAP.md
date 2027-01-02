@@ -1,7 +1,7 @@
 # Roadmap
 
 **Input:** a latitude and longitude, plus optional soil test values.
-**Output:** crops ranked by suitability, each with its limiting factor, for example "rainfall too low in the growing season".
+**Output:** crops ranked by suitability, each with its limiting factor, for example "rainfall too high.".
 
 ## Data
 
@@ -19,7 +19,7 @@
 - [x] **3. Climate client:** turn Open-Meteo daily data into the numbers the score needs.
 - [x] **4. Ranking:** score every crop for a location. Compare results for places you know (Muğla, Konya, Rize).
 - [ ] **5. Soil:** accept soil values from the user. Add SoilGrids as an optional fallback that fails gracefully.
-- [ ] **6. API:** FastAPI `POST /recommendations` with Pydantic schemas, error handling and caching.
+- [x] **6. API:** FastAPI `POST /recommendations` with Pydantic schemas, error handling and caching.
 - [ ] **7. Docker and CI:** Dockerfile, GitHub Actions running the tests, public deployment.
 - [ ] **8. ML ranker:** train on real crop locations, then measure it against the step 4 baseline. Split by region, because random splits leak between neighbouring locations.
 - [ ] **9. LLM explanations:** turn the scores into plain advice for a farmer, using only the computed numbers.
