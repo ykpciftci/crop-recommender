@@ -71,3 +71,30 @@ def test_valid_api_response(monkeypatch, model_crop, hand_made_data, client):
     assert result_list[0]["rank"] == 1
     assert captured["params"]["latitude"] == 34.9
     assert captured["params"]["longitude"] == 32.5
+
+
+def test_the_cache_working(monkeypatch, model_crop, hand_made_data, client):
+    valid_json = {"latitude": 34.9, "longitude": 32.5, "ph": 5.0, "top": 2}
+    valid_json_next = {
+        "latitude": 34.900002,
+        "longitude": 32.50002,
+        "ph": 5.0,
+        "top": 1,
+    }
+    captured = []
+
+    def fake_load_crops(path):
+        return [model_crop]
+
+    def fake_get(url, params=None, **kwargs):
+        captured.append("api_call")
+        request = httpx.Request("GET", url, params=params)
+        return httpx.Response(status_code=200, json=hand_made_data, request=request)
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    monkeypatch.setattr(croprec.api, "load_crops", fake_load_crops)
+    response = client.post("/recommendations", json=valid_json)
+    response_next = client.post("/recommendations", json=valid_json_next)
+    assert response.status_code == 200
+    assert response_next.status_code == 200
+    assert len(captured) == 1
