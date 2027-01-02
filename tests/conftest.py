@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 
 from croprec.crops import Crop, Range
-from croprec.api import app
+from croprec.api import app, open_meteo_helper
 
 
 @pytest.fixture
@@ -71,5 +71,6 @@ def hand_made_data():
 
 @pytest.fixture
 def client():
+    open_meteo_helper.cache_clear()
     with TestClient(app) as client:
         yield client

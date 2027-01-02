@@ -1,8 +1,14 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+from functools import lru_cache
 
 from croprec import config
-from croprec.climate import fetch_climate_data, summarize_climate, ClimateAPIError
+from croprec.climate import (
+    fetch_climate_data,
+    summarize_climate,
+    ClimateAPIError,
+    Climate,
+)
 from croprec.crops import load_crops
 from croprec.score import rank_crops
 
@@ -25,14 +31,20 @@ class OutputCrop(BaseModel):
     extra_water_mm: float
 
 
+@lru_cache(maxsize=64)
+def open_meteo_helper(latitude: float, longitude: float) -> Climate:
+    data = fetch_climate_data(latitude=latitude, longitude=longitude)
+    return summarize_climate(data=data)
+
+
 @app.post("/recommendations")
 def recommend(query_input: QueryInput) -> list[OutputCrop]:
     crops = load_crops(path=config.ECOCROP_PATH)
     try:
-        data = fetch_climate_data(
-            latitude=query_input.latitude, longitude=query_input.longitude
+        climate = open_meteo_helper(
+            latitude=round(query_input.latitude, 2),
+            longitude=round(query_input.longitude, 2),
         )
-        climate = summarize_climate(data=data)
     except (ClimateAPIError, ValueError) as err:
         raise HTTPException(status_code=502, detail=str(err)) from err
 
